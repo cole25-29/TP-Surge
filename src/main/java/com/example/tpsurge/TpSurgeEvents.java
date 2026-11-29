@@ -1,5 +1,6 @@
 package com.example.tpsurge;
 
+import com.dragonminez.common.config.TpSource;
 import com.dragonminez.common.events.DMZEvent;
 import com.dragonminez.common.init.entities.ki.AbstractKiProjectile;
 import com.dragonminez.common.stats.StatsData;
@@ -19,24 +20,19 @@ import net.minecraftforge.fml.common.Mod;
 public final class TpSurgeEvents {
     private static final double[] REWARD_MULTIPLIERS = {0.10, 0.20, 0.40, 0.80, 2.00, 5.00, 10.00};
     private static final double[] CUMULATIVE_CHANCES = {0.40, 0.70, 0.88, 0.95, 0.98, 0.995, 1.00};
+    private static final String[] RARITIES = {"COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC", "TRANSCENDENT"};
     private static final double KI_AND_STRIKE_CHANCE_FACTOR = 0.25;
 
     private TpSurgeEvents() {}
 
-    /** One full-rate roll per ordinary melee attack event against a living target. */
     @SubscribeEvent
     public static void onMeleeAttack(AttackEntityEvent event) {
         Player player = event.getEntity();
         if (!(player instanceof ServerPlayer serverPlayer) || player.level().isClientSide) return;
         if (!(event.getTarget() instanceof LivingEntity)) return;
-        rollAndAward(serverPlayer, getStats(serverPlayer), 1.0);
+        rollAndAward(serverPlayer, getStats(serverPlayer), 1.0, "MELEE");
     }
 
-    /**
-     * A LivingHurtEvent occurs for each actual projectile impact/damage application.
-     * Using the direct entity identifies DragonMineZ ki projectiles, so each hit from
-     * a barrage or each repeated beam hit receives an independent 25%-rate roll.
-     */
     @SubscribeEvent
     public static void onKiProjectileHit(LivingHurtEvent event) {
         DamageSource source = event.getSource();
@@ -44,40 +40,52 @@ public final class TpSurgeEvents {
         if (event.getAmount() <= 0.0F) return;
         Entity owner = projectile.getOwner();
         if (!(owner instanceof ServerPlayer player) || player.level().isClientSide) return;
-        rollAndAward(player, getStats(player), KI_AND_STRIKE_CHANCE_FACTOR);
+        rollAndAward(player, getStats(player), KI_AND_STRIKE_CHANCE_FACTOR, "KI");
     }
 
-    /** One 25%-rate roll when a DragonMineZ strike technique is activated. */
     @SubscribeEvent
     public static void onStrikeAttack(DMZEvent.StrikeAttackFireEvent event) {
         ServerPlayer player = event.getPlayer();
         if (player == null || player.level().isClientSide) return;
-        rollAndAward(player, event.getStatsData(), KI_AND_STRIKE_CHANCE_FACTOR);
+        rollAndAward(player, event.getStatsData(), KI_AND_STRIKE_CHANCE_FACTOR, "STRIKE");
     }
 
     private static StatsData getStats(ServerPlayer player) {
         return StatsProvider.get(StatsCapability.INSTANCE, player).orElse(null);
     }
 
-    private static void rollAndAward(ServerPlayer player, StatsData stats, double chanceFactor) {
-        if (stats == null || player.level().isClientSide) return;
-        if (player.getRandom().nextDouble() >= chanceFactor) return;
+    private static void rollAndAward(ServerPlayer player, StatsData stats, double chanceFactor, String attackType) {
+        if (stats == null || player.level().isClientSide) {
+            TpSurgeHistory.add(player, attackType, 0, "FAILED", false);
+            return;
+        }
+
+        // Record every eligible event, including attempts that fail the TP Surge chance roll.
+        if (player.getRandom().nextDouble() >= chanceFactor) {
+            TpSurgeHistory.add(player, attackType, 0, "FAILED", false);
+            return;
+        }
 
         double roll = player.getRandom().nextDouble();
-        double rewardMultiplier = 0.0;
-        for (int i = 0; i < CUMULATIVE_CHANCES.length; i++) {
-            if (roll < CUMULATIVE_CHANCES[i]) {
-                rewardMultiplier = REWARD_MULTIPLIERS[i];
-                break;
-            }
-        }
-        if (rewardMultiplier <= 0.0) return;
-
+        int tier = 0;
+        while (tier < CUMULATIVE_CHANCES.length - 1 && roll >= CUMULATIVE_CHANCES[tier]) tier++;
         int totalStats = stats.getStats().getTotalStats();
         int nextPointCost = stats.getSingleStatCost(totalStats);
-        if (nextPointCost <= 0 || nextPointCost == Integer.MAX_VALUE) return;
+        if (nextPointCost <= 0 || nextPointCost == Integer.MAX_VALUE) {
+            TpSurgeHistory.add(player, attackType, 0, RARITIES[tier], false);
+            return;
+        }
 
-        double reward = Math.max(1.0, Math.floor(nextPointCost * rewardMultiplier));
-        stats.getResources().addTrainingPoints(reward, false, false);
+        double baseReward = Math.max(1.0, Math.floor(nextPointCost * REWARD_MULTIPLIERS[tier]));
+        int baseRewardInt = (int)Math.min(Integer.MAX_VALUE, baseReward);
+        // Use DMZ's own TRAINING source calculation so its configured TP multipliers apply.
+        int finalReward = stats.calculateTPGain(baseRewardInt, TpSource.TRAINING);
+        if (finalReward <= 0) {
+            TpSurgeHistory.add(player, attackType, 0, RARITIES[tier], false);
+            return;
+        }
+
+        stats.getResources().addTrainingPoints((double)finalReward, false, false);
+        TpSurgeHistory.add(player, attackType, finalReward, RARITIES[tier], true);
     }
 }
