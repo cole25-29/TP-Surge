@@ -1,0 +1,31 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="tpsurge"
+version="1.0.0"
+displayName="DragonMineZ TP Surge"
+authors="TP Surge"
+description='''Adds randomized TP Surge rewards for melee punches, ki attacks, and strike techniques.'''
+
+[[dependencies.tpsurge]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.tpsurge]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.20.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.tpsurge]]
+modId="dragonminez"
+mandatory=true
+versionRange="[2.2.1,)"
+ordering="AFTER"
+side="BOTH"
