@@ -4,10 +4,10 @@ license="MIT"
 
 [[mods]]
 modId="tpsurge"
-version="1.0.0"
+version="1.1.0"
 displayName="DragonMineZ TP Surge"
 authors="TP Surge"
-description='''Adds randomized TP Surge rewards for melee punches, ki attacks, and strike techniques.'''
+description='''Adds randomized TP Surge rewards, DMZ TP multiplier support, and a hold-to-view reward history.'''
 
 [[dependencies.tpsurge]]
 modId="forge"
