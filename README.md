@@ -1,22 +1,7 @@
-# TP Surge — GitHub browser build
+# TP Surge 2.0.0
+Minecraft 1.20.1 / Forge 47.x / DragonMineZ 2.2.1.
+Daily successful reward limit starts at 10; resets on the next overworld day boundary (including sleep). Backward time changes do not grant extra resets. Capacity +1 costs 10 times current stat cost; reward level +1 costs 100 times current stat cost. Six tiers; Mythic 2%. Reward level multiplies base reward before DMZ training modifiers. Period toggles a non-pausing screen. Both sides need 2.0.0.
 
-This project can be compiled by GitHub Actions. No Java, Gradle, IDE, or command-line tools need to be installed on your computer.
+Build: upload source contents including .github to the existing repository with release tag dmz-dependency containing dragonminez-2.2.1.jar. Run Actions > Build TP Surge > Run workflow. Download TP-Surge-build artifact.
 
-## One-time setup
-
-1. Create a GitHub repository in your browser.
-2. Create a release in that repository with the tag **dmz-dependency**.
-3. Upload your DragonMineZ 2.2.1 file, named exactly **dragonminez-2.2.1.jar**, as the release asset and publish the release. This is needed because the dependency JAR is about 78 MB, above GitHub's 25 MB browser upload limit for ordinary repository files.
-4. Extract this project ZIP, open the extracted folder, and upload its contents (including the `.github` folder) to the repository's `main` branch. Do not upload the large DragonMineZ JAR into the repository itself.
-
-## Build and download
-
-1. Open the repository's **Actions** tab.
-2. Select **Build TP Surge**.
-3. Select **Run workflow** if it has not started automatically.
-4. Wait for the run to finish successfully.
-5. Open the completed run and download the **TP-Surge-build** artifact. It is a ZIP containing the compiled mod JAR.
-
-## Important testing note
-
-A successful compile only confirms that the source builds. It does not prove every DragonMineZ event hook behaves correctly in-game. Test in a backup world/server first. The source currently remains an unverified compatibility build.
+Not compiled or game-tested here. DMZ resource getter/setter names are unverified; upgrades fail closed if getTrainingPoints() or setTrainingPoints(double) are unavailable. Test TP deduction and persistence, sleep reset, multiplayer and GUI in a backup world. Existing history remains in memory only.
